@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: #f4f6f8;
+            color: #17202a;
+            font-family: Arial, sans-serif;
+        }
+
+        #chat-container {
+            width: min(100%, 420px);
+            height: min(720px, calc(100vh - 48px));
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #ffffff;
+            border: 1px solid #d8dee6;
+            border-radius: 8px;
+            box-shadow: 0 18px 50px rgba(23, 32, 42, 0.12);
+        }
+
+        #header {
+            padding: 18px 20px;
+            background: #ffffff;
+            border-bottom: 1px solid #e6eaf0;
+        }
+
+        #header h1 {
+            margin: 0;
+            font-size: 20px;
+            line-height: 1.2;
+        }
+
+        #header p {
+            margin: 6px 0 0;
+            color: #687385;
+            font-size: 14px;
+        }
+
+        #messages {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 18px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+
+        .message {
+            display: flex;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .bubble {
+            max-width: 78%;
+            padding: 11px 13px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .user .bubble {
+            background: #2563eb;
+            color: #ffffff;
+            border-bottom-right-radius: 3px;
+        }
+
+        .bot .bubble {
+            background: #ffffff;
+            color: #17202a;
+            border: 1px solid #e1e6ee;
+            border-bottom-left-radius: 3px;
+        }
+
+        .empty-state {
+            margin: auto;
+            max-width: 280px;
+            color: #687385;
+            text-align: center;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        #input-area {
+            display: flex;
+            gap: 10px;
+            padding: 14px;
+            background: #ffffff;
+            border-top: 1px solid #e6eaf0;
+        }
+
+        #userInput {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 14px;
+            border: 1px solid #cfd7e3;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        #userInput:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        button {
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #17202a;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #263241;
+        }
+
+        button:disabled {
+            background: #9aa5b3;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 0;
+            }
+
+            #chat-container {
+                width: 100%;
+                height: 100vh;
+                min-height: 100vh;
+                border: 0;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<main id="chat-container" aria-label="AI chatbot">
+    <header id="header">
+        <h1>AI Chatbot</h1>
+        <p>Ask about Java, Spring Boot, AI, projects, resume, or help.</p>
+    </header>
+
+    <section id="messages" aria-live="polite">
+        <div class="empty-state" id="emptyState">Start a conversation with a short message.</div>
+    </section>
+
+    <form id="input-area">
+        <input type="text" id="userInput" placeholder="Type a message..." autocomplete="off" />
+        <button type="submit" id="sendButton">Send</button>
+    </form>
+</main>
+
+<script>
+    const form = document.getElementById("input-area");
+    const input = document.getElementById("userInput");
+    const messages = document.getElementById("messages");
+    const emptyState = document.getElementById("emptyState");
+    const sendButton = document.getElementById("sendButton");
+
+    form.addEventListener("submit", sendMessage);
+
+    async function sendMessage(event) {
+        event.preventDefault();
+
+        const text = input.value.trim();
+        if (!text) return;
+
+        emptyState?.remove();
+        addMessage(text, "user");
+        input.value = "";
+        input.focus();
+
+        sendButton.disabled = true;
+        const loadingMessage = addMessage("Typing...", "bot");
+
+        try {
+            const response = await fetch(`/chat?message=${encodeURIComponent(text)}`);
+            if (!response.ok) throw new Error("Request failed");
+
+            loadingMessage.querySelector(".bubble").textContent = await response.text();
+        } catch (error) {
+            loadingMessage.querySelector(".bubble").textContent = "Sorry, I could not get a response.";
+        } finally {
+            sendButton.disabled = false;
+            scrollToBottom();
+        }
+    }
+
+    function addMessage(text, type) {
+        const message = document.createElement("div");
+        message.className = `message ${type}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
+
+        message.appendChild(bubble);
+        messages.appendChild(message);
+        scrollToBottom();
+
+        return message;
+    }
+
+    function scrollToBottom() {
+        messages.scrollTop = messages.scrollHeight;
+    }
+</script>
+</body>
+</html>
